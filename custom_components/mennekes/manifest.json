@@ -1,0 +1,14 @@
+{
+  "domain": "mennekes",
+  "name": "MENNEKES AMTRON Wallbox",
+  "codeowners": ["@goggel"],
+  "config_flow": true,
+  "dependencies": ["modbus"],
+  "documentation": "https://github.com/goggel/ha-mennekes",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/goggel/ha-mennekes/issues",
+  "loggers": ["modbus_connection"],
+  "requirements": [],
+  "version": "0.1.0"
+}

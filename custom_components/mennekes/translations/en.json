@@ -1,0 +1,233 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "MENNEKES AMTRON wallbox",
+        "description": "Enable the Modbus TCP server in the wallbox web interface first (HEMS: read only or read and write). Use a DHCP reservation, the wallbox has no readable serial number.",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "unit_id": "Unit ID"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure wallbox",
+        "description": "Change the connection settings, e.g. after the wallbox got a new IP address. Entities and history are kept.",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "unit_id": "Unit ID"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect. Check host, port and that the Modbus TCP server is enabled.",
+      "not_amtron": "The device answered, but it is not a MENNEKES AMTRON (register 141 is not \"AM\"). Check host and unit ID.",
+      "unknown": "Unexpected error"
+    },
+    "abort": {
+      "already_configured": "This wallbox is already configured.",
+      "reconfigure_successful": "Connection settings updated."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "ocpp_status": {
+        "name": "OCPP status",
+        "state": {
+          "undefined": "Undefined",
+          "available": "Available",
+          "preparing": "Preparing",
+          "charging": "Charging",
+          "suspended_evse": "Suspended (charger)",
+          "suspended_ev": "Suspended (vehicle)",
+          "finishing": "Finishing",
+          "reserved": "Reserved",
+          "unavailable": "Unavailable",
+          "faulted": "Faulted"
+        }
+      },
+      "vehicle_state": {
+        "name": "Vehicle state",
+        "state": {
+          "a": "A – not connected",
+          "b": "B – connected",
+          "c": "C – charging",
+          "d": "D – ventilation required",
+          "e": "E – error"
+        }
+      },
+      "plug_lock_status": {
+        "name": "Plug lock",
+        "state": {
+          "undefined": "Undefined",
+          "open": "Open",
+          "closed": "Closed",
+          "not_used": "Not used",
+          "not_read": "Not read"
+        }
+      },
+      "hems_config": {
+        "name": "Modbus HEMS mode",
+        "state": {
+          "inactive": "Inactive",
+          "read_only": "Read only",
+          "read_write": "Read and write"
+        }
+      },
+      "phase_switch_mode": {
+        "name": "Phase switch mode",
+        "state": {
+          "one_phase": "1 phase",
+          "three_phases": "3 phases",
+          "dynamic": "Dynamic",
+          "only_if_no_ev": "Only if no EV connected"
+        }
+      },
+      "assigned_phases": {
+        "name": "Assigned phases",
+        "state": {
+          "none": "None",
+          "one": "One",
+          "three": "Three"
+        }
+      },
+      "authorization_status": {
+        "name": "Authorization",
+        "state": {
+          "autostart": "Not required (autostart)",
+          "authorized": "Authorized",
+          "not_authorized": "Not authorized"
+        }
+      },
+      "energy_total": {
+        "name": "Total energy"
+      },
+      "power_total": {
+        "name": "Total power"
+      },
+      "charged_energy": {
+        "name": "Session energy"
+      },
+      "charging_duration": {
+        "name": "Session duration"
+      },
+      "signaled_current": {
+        "name": "Signaled current"
+      },
+      "operator_current_limit": {
+        "name": "Operator current limit"
+      },
+      "min_charging_current": {
+        "name": "Minimum charging current"
+      },
+      "max_charging_current": {
+        "name": "Maximum charging current"
+      },
+      "hems_current_limit": {
+        "name": "HEMS current limit"
+      },
+      "safe_current": {
+        "name": "Safe current"
+      },
+      "hems_power_limit": {
+        "name": "HEMS power limit"
+      },
+      "comm_timeout": {
+        "name": "Communication timeout"
+      },
+      "power_l1": {
+        "name": "Power L1"
+      },
+      "current_l1": {
+        "name": "Current L1"
+      },
+      "voltage_l1": {
+        "name": "Voltage L1"
+      },
+      "power_l2": {
+        "name": "Power L2"
+      },
+      "current_l2": {
+        "name": "Current L2"
+      },
+      "voltage_l2": {
+        "name": "Voltage L2"
+      },
+      "power_l3": {
+        "name": "Power L3"
+      },
+      "current_l3": {
+        "name": "Current L3"
+      },
+      "voltage_l3": {
+        "name": "Voltage L3"
+      }
+    },
+    "binary_sensor": {
+      "relay": {
+        "name": "Charging relay"
+      },
+      "charging": {
+        "name": "Charging"
+      },
+      "ev_connected": {
+        "name": "Vehicle connected"
+      },
+      "fault": {
+        "name": "Fault"
+      },
+      "hems_timeout": {
+        "name": "HEMS communication timeout"
+      },
+      "phase_switch_running": {
+        "name": "Phase switch running"
+      }
+    },
+    "number": {
+      "current_limit": {
+        "name": "Charging current limit"
+      },
+      "power_limit": {
+        "name": "Charging power limit"
+      },
+      "safe_current_setting": {
+        "name": "Safe current setting"
+      },
+      "comm_timeout_setting": {
+        "name": "Communication timeout setting"
+      }
+    },
+    "switch": {
+      "charging_allowed": {
+        "name": "Charging allowed"
+      }
+    }
+  },
+  "exceptions": {
+    "communication_error": {
+      "message": "Communication with the wallbox failed: {error}"
+    },
+    "cannot_connect": {
+      "message": "Cannot connect to the wallbox: {error}"
+    },
+    "write_error": {
+      "message": "Writing to the wallbox failed: {error}"
+    },
+    "hems_not_writable_error": {
+      "message": "The wallbox Modbus server is not in read and write mode. Enable HEMS read and write in the wallbox web interface."
+    },
+    "invalid_current": {
+      "message": "The current must be 0 A (pause) or between 6 A and 16 A. The wallbox turns 1 A to 5 A into 0 A."
+    },
+    "invalid_value": {
+      "message": "Invalid value: {error}"
+    }
+  },
+  "issues": {
+    "hems_inactive": {
+      "title": "Wallbox HEMS mode is inactive",
+      "description": "The wallbox Modbus TCP server reports HEMS as \"inactive\" (register 2010), so charging cannot be controlled from Home Assistant and the control entities are unavailable. To control charging, set the HEMS mode to \"Read and write\" in the wallbox web interface; this issue disappears automatically. In \"Read only\" mode the integration only monitors the wallbox."
+    }
+  }
+}

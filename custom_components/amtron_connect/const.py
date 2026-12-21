@@ -1,8 +1,8 @@
-"""Constants for the MENNEKES AMTRON integration."""
+"""Constants for the AMTRON Connect integration."""
 
 from datetime import timedelta
 
-DOMAIN = "mennekes"
+DOMAIN = "amtron_connect"
 
 CONF_UNIT_ID = "unit_id"
 

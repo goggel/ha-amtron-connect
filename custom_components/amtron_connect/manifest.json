@@ -1,13 +1,13 @@
 {
-  "domain": "mennekes",
-  "name": "MENNEKES AMTRON Wallbox",
+  "domain": "amtron_connect",
+  "name": "AMTRON Connect",
   "codeowners": ["@goggel"],
   "config_flow": true,
   "dependencies": ["modbus"],
-  "documentation": "https://github.com/goggel/ha-mennekes",
+  "documentation": "https://github.com/goggel/ha-amtron-connect",
   "integration_type": "device",
   "iot_class": "local_polling",
-  "issue_tracker": "https://github.com/goggel/ha-mennekes/issues",
+  "issue_tracker": "https://github.com/goggel/ha-amtron-connect/issues",
   "loggers": ["modbus_connection"],
   "requirements": [],
   "version": "0.1.0"

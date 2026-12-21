@@ -9,8 +9,9 @@ from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.mennekes.const import CONF_UNIT_ID, DOMAIN
+from custom_components.amtron_connect.const import CONF_UNIT_ID, DOMAIN
 
+ENTRY_ID = "test_entry"
 ENTRY_DATA = {CONF_HOST: "192.0.2.10", CONF_PORT: 502, CONF_UNIT_ID: 1}
 
 
@@ -35,7 +36,6 @@ def seed_wallbox(unit, *, hems: int = 2, limit: int = 10) -> None:
     h[104] = 3  # OCPP charging
     h[105] = [0] * 8
     h[122] = 3  # vehicle state C
-    h[124] = 1
     h[131] = [10, 60]  # safe current, comm timeout
     h[134] = 16
     h[140] = 1
@@ -47,8 +47,6 @@ def seed_wallbox(unit, *, hems: int = 2, limit: int = 10) -> None:
     h[220] = _i32(6900)
     h[222] = _i32(230) + _i32(231) + _i32(232)
     h[706] = 10
-    h[707] = [0x0000, 0x0830]  # start 00:08:30 (layout unverified, see PLAN 1.4)
-    h[710] = [0, 0]
     h[712] = 6
     h[715] = [16] + _i32(5000) + _i32(1800)
     h[2010] = [hems, 0, 1380, 11_000]
@@ -58,8 +56,8 @@ def seed_wallbox(unit, *, hems: int = 2, limit: int = 10) -> None:
 
 
 @pytest.fixture(autouse=True)
-def auto_enable_custom_integrations(enable_custom_integrations):
-    """Let HA load custom_components/mennekes."""
+def auto_enable_custom_integrations(enable_custom_integrations, hass_storage):
+    """Let HA load custom_components/amtron_connect; keep .storage in memory."""
 
 
 @pytest.fixture
@@ -75,14 +73,15 @@ def wallbox(mock_modbus_unit):
             return False
 
     with (
-        patch("custom_components.mennekes.async_get_unit", return_value=mock_modbus_unit),
-        patch("custom_components.mennekes.config_flow.async_get_temporary_unit", return_value=_Temp()),
+        patch("custom_components.amtron_connect.async_get_unit", return_value=mock_modbus_unit),
+        patch("custom_components.amtron_connect.config_flow.async_get_temporary_unit", return_value=_Temp()),
     ):
         yield mock_modbus_unit
 
 
 @pytest.fixture
 def entry(hass: HomeAssistant) -> MockConfigEntry:
-    e = MockConfigEntry(domain=DOMAIN, data=ENTRY_DATA, unique_id="192.0.2.10_1", title="Garage")
+    """An entry as the config flow creates it: no unique id."""
+    e = MockConfigEntry(domain=DOMAIN, data=ENTRY_DATA, entry_id=ENTRY_ID, title="Garage")
     e.add_to_hass(hass)
     return e

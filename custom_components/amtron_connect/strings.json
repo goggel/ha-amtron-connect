@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "MENNEKES AMTRON wallbox",
+        "title": "AMTRON Connect",
         "description": "Enable the Modbus TCP server in the wallbox web interface first (HEMS: read only or read and write). Use a DHCP reservation, the wallbox has no readable serial number.",
         "data": {
           "host": "Host",
@@ -22,8 +22,8 @@
     },
     "error": {
       "cannot_connect": "Failed to connect. Check host, port and that the Modbus TCP server is enabled.",
-      "not_amtron": "The device answered, but it is not a MENNEKES AMTRON (register 141 is not \"AM\"). Check host and unit ID.",
-      "unknown": "Unexpected error"
+      "unknown": "Unexpected error",
+      "unsupported_device": "The device answered, but it is not a supported wallbox (register 141 is not \"AM\", \"LK\" or \"VI\"). Check host and unit ID."
     },
     "abort": {
       "already_configured": "This wallbox is already configured.",
@@ -43,7 +43,7 @@
           "suspended_ev": "Suspended (vehicle)",
           "finishing": "Finishing",
           "reserved": "Reserved",
-          "unavailable": "Unavailable",
+          "out_of_service": "Out of service",
           "faulted": "Faulted"
         }
       },
@@ -218,10 +218,16 @@
       "message": "The wallbox Modbus server is not in read and write mode. Enable HEMS read and write in the wallbox web interface."
     },
     "invalid_current": {
-      "message": "The current must be 0 A (pause) or between 6 A and 16 A. The wallbox turns 1 A to 5 A into 0 A."
+      "message": "The current must be 0 A (pause) or between 6 A and {max} A. The wallbox turns 1 A to 5 A into 0 A."
     },
     "invalid_value": {
       "message": "Invalid value: {error}"
+    },
+    "invalid_power": {
+      "message": "The power limit must be 0 W (pause) or between {min} W and {max} W. The wallbox turns lower values into 0 W."
+    },
+    "unsupported_device": {
+      "message": "The device at this address is not the configured wallbox. If the wallbox has a new IP address, reconfigure the integration."
     }
   },
   "issues": {

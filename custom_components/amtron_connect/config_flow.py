@@ -1,4 +1,4 @@
-"""Config flow for the MENNEKES AMTRON wallbox."""
+"""Config flow for AMTRON Connect."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from homeassistant.exceptions import HomeAssistantError
 from modbus_connection import ModbusError, ModbusTcpParams
 
 from .const import CONF_UNIT_ID, DEFAULT_PORT, DEFAULT_UNIT_ID, DOMAIN
-from .device import DEVICE_ID, Identity, Wallbox
+from .device import MANUFACTURERS, Identity, Wallbox
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -39,7 +39,7 @@ async def _async_probe(hass: HomeAssistant, data: dict[str, Any]) -> Identity:
 async def _async_validate(
     hass: HomeAssistant, data: dict[str, Any], errors: dict[str, str]
 ) -> Identity | None:
-    """Probe the device; fill ``errors`` and return None if it is not a usable AMTRON."""
+    """Probe the device; fill ``errors`` and return None if it is not a supported wallbox."""
     try:
         identity = await _async_probe(hass, data)
     except (ModbusError, HomeAssistantError):
@@ -48,9 +48,9 @@ async def _async_validate(
         _LOGGER.exception("Unexpected error while probing the wallbox")
         errors["base"] = "unknown"
     else:
-        if identity.device_id == DEVICE_ID:
+        if identity.device_id in MANUFACTURERS:
             return identity
-        errors["base"] = "not_amtron"
+        errors["base"] = "unsupported_device"
     return None
 
 
@@ -58,13 +58,12 @@ def _connection(data: dict[str, Any]) -> dict[str, Any]:
     return {k: data[k] for k in (CONF_HOST, CONF_PORT, CONF_UNIT_ID)}
 
 
-class MennekesConfigFlow(ConfigFlow, domain=DOMAIN):
+class AmtronConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle the UI setup flow.
 
     The register map has no serial number or MAC, so there is no stable device
-    identifier: new entries get no unique id (entities use the entry id) and
-    duplicates are detected by their connection settings. Entries created by
-    0.1.0 keep their ``host_unitid`` unique id so their entities are unchanged.
+    identifier: entries get no unique id (entities use the entry id) and
+    duplicates are detected by their connection settings.
     """
 
     VERSION = 1
@@ -75,7 +74,7 @@ class MennekesConfigFlow(ConfigFlow, domain=DOMAIN):
             self._async_abort_entries_match(_connection(user_input))
             if identity := await _async_validate(self.hass, user_input, errors):
                 return self.async_create_entry(
-                    title=identity.device_name or identity.model or "AMTRON", data=user_input
+                    title=identity.device_name or identity.model or "Wallbox", data=user_input
                 )
         return self.async_show_form(
             step_id="user",

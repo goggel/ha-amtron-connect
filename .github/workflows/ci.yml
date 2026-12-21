@@ -6,6 +6,10 @@ on:
   pull_request:
   schedule:
     - cron: "0 5 * * 1" # weekly: catch breakage from new HA releases
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   test:
@@ -18,32 +22,33 @@ jobs:
           # Minimum supported HA (2026.9.0): first release with modbus async_get_unit.
           - name: HA 2026.9.0 (minimum)
             plugin: "pytest-homeassistant-custom-component==0.13.363"
-          - name: HA latest
+          - name: newest HA supported by the test plugin
             plugin: "pytest-homeassistant-custom-component"
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
       - name: Install
         run: |
           uv venv --python 3.14 .venv
-          uv pip install --python .venv/bin/python "${{ matrix.plugin }}" pytest-asyncio ruff
-          # modbus requirements are not installed by the plugin: take them from the installed HA.
-          reqs=$(.venv/bin/python -c "import json,pathlib,homeassistant;print(' '.join(json.loads((pathlib.Path(homeassistant.__file__).parent/'components/modbus/manifest.json').read_text())['requirements']))")
-          uv pip install --python .venv/bin/python $reqs
+          uv pip install --python .venv/bin/python "${{ matrix.plugin }}"
+          # The plugin leaves many of HA's dependencies unpinned: use the versions this HA release
+          # was built with. The modbus requirements are not installed by the plugin at all.
+          ha=$(.venv/bin/python -c "import pathlib,homeassistant;print(pathlib.Path(homeassistant.__file__).parent)")
+          reqs=$(.venv/bin/python -c "import json,sys;print(' '.join(json.load(open(sys.argv[1]))['requirements']))" "$ha/components/modbus/manifest.json")
+          uv pip install --python .venv/bin/python -c "$ha/package_constraints.txt" "${{ matrix.plugin }}" pytest-asyncio "ruff==0.17.*" $reqs
       - run: .venv/bin/ruff check .
       - run: .venv/bin/python -m pytest -q
 
   hassfest:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: home-assistant/actions/hassfest@master
 
   hacs:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: hacs/action@main
         with:
           category: integration
-          ignore: brands # no brand assets yet

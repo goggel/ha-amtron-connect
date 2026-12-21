@@ -11,7 +11,7 @@ from homeassistant.data_entry_flow import FlowResultType
 from modbus_connection import ModbusTimeoutError
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.mennekes.const import CONF_UNIT_ID, DOMAIN
+from custom_components.amtron_connect.const import CONF_UNIT_ID, DOMAIN
 
 from .conftest import ENTRY_DATA, _ascii
 
@@ -47,29 +47,28 @@ async def test_duplicate_aborts(hass: HomeAssistant, wallbox, entry):
     assert result["reason"] == "already_configured"
 
 
-async def test_reconfigure_changes_host_keeps_unique_id(hass: HomeAssistant, wallbox, entry):
+async def test_reconfigure_changes_host(hass: HomeAssistant, wallbox, entry):
     result = await entry.start_reconfigure_flow(hass)
     assert result["type"] is FlowResultType.FORM and result["step_id"] == "reconfigure"
     result = await hass.config_entries.flow.async_configure(result["flow_id"], NEW)
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reconfigure_successful"
     assert entry.data[CONF_HOST] == "192.0.2.99"
-    assert entry.unique_id == "192.0.2.10_1"  # entities keep their ids
     await hass.async_block_till_done()  # let the reload that reconfigure triggers finish
 
 
-async def test_user_flow_rejects_non_amtron(hass: HomeAssistant, wallbox):
+async def test_user_flow_rejects_other_device(hass: HomeAssistant, wallbox):
     wallbox.holding[141] = _ascii("XY", 1)
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
     result = await hass.config_entries.flow.async_configure(result["flow_id"], ENTRY_DATA)
     assert result["type"] is FlowResultType.FORM
-    assert result["errors"] == {"base": "not_amtron"}
+    assert result["errors"] == {"base": "unsupported_device"}
 
 
 async def test_user_flow_unexpected_error(hass: HomeAssistant, wallbox):
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
     with patch(
-        "custom_components.mennekes.config_flow._async_probe", side_effect=RuntimeError("boom")
+        "custom_components.amtron_connect.config_flow._async_probe", side_effect=RuntimeError("boom")
     ):
         result = await hass.config_entries.flow.async_configure(result["flow_id"], ENTRY_DATA)
     assert result["type"] is FlowResultType.FORM
@@ -77,7 +76,6 @@ async def test_user_flow_unexpected_error(hass: HomeAssistant, wallbox):
 
 
 async def test_new_wallbox_at_old_ip_after_reconfigure(hass: HomeAssistant, wallbox, entry):
-    """The legacy host-based unique id must not block a new device at the freed address."""
     result = await entry.start_reconfigure_flow(hass)
     await hass.config_entries.flow.async_configure(result["flow_id"], NEW)
     await hass.async_block_till_done()

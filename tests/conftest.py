@@ -81,7 +81,7 @@ def wallbox(mock_modbus_unit):
 
 @pytest.fixture
 def entry(hass: HomeAssistant) -> MockConfigEntry:
-    """An entry as the config flow creates it: no unique id."""
+    """An entry added by hand before Home Assistant saw its MAC: no unique id."""
     e = MockConfigEntry(domain=DOMAIN, data=ENTRY_DATA, entry_id=ENTRY_ID, title="Garage")
     e.add_to_hass(hass)
     return e

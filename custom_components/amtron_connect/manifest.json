@@ -1,6 +1,7 @@
 {
   "domain": "amtron_connect",
   "name": "AMTRON Connect",
+  "after_dependencies": ["dhcp"],
   "categories": ["energy.ev_charging"],
   "codeowners": ["@goggel"],
   "config_flow": true,
@@ -12,5 +13,5 @@
   "issue_tracker": "https://github.com/goggel/ha-amtron-connect/issues",
   "loggers": ["modbus_connection"],
   "requirements": [],
-  "version": "0.2.0"
+  "version": "0.2.1"
 }

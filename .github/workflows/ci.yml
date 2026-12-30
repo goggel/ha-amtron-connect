@@ -32,9 +32,9 @@ jobs:
           uv venv --python 3.14 .venv
           uv pip install --python .venv/bin/python "${{ matrix.plugin }}"
           # The plugin leaves many of HA's dependencies unpinned: use the versions this HA release
-          # was built with. The modbus requirements are not installed by the plugin at all.
+          # was built with. The modbus and dhcp requirements are not installed by the plugin at all.
           ha=$(.venv/bin/python -c "import pathlib,homeassistant;print(pathlib.Path(homeassistant.__file__).parent)")
-          reqs=$(.venv/bin/python -c "import json,sys;print(' '.join(json.load(open(sys.argv[1]))['requirements']))" "$ha/components/modbus/manifest.json")
+          reqs=$(.venv/bin/python -c "import json,sys;print(' '.join(r for f in sys.argv[1:] for r in json.load(open(f))['requirements']))" "$ha/components/modbus/manifest.json" "$ha/components/dhcp/manifest.json")
           uv pip install --python .venv/bin/python -c "$ha/package_constraints.txt" "${{ matrix.plugin }}" pytest-asyncio "ruff==0.17.*" $reqs
       - run: .venv/bin/ruff check .
       - run: .venv/bin/python -m pytest -q

@@ -54,7 +54,7 @@ document that on HA/network loss the wallbox falls back to *Safe Current* after 
 via coordinator refresh (no optimistic state); never write phase-switch registers (documented read-only).
 
 ## Open points
-- No serial number/MAC in the register map → entities use the entry id (the unique id is only the MAC from DHCP, see Discovery); duplicates are detected by host + port + unit id in the user and reconfigure steps. IP changes are handled by the reconfigure flow (entities keep their unique id).
+- No serial number/MAC in the register map → entities use the entry id (the unique id is only the MAC from DHCP, see Discovery); duplicates are detected by host + port + unit id, and by MAC if it is known. IP changes are handled by DHCP discovery if the MAC is known, otherwise by the reconfigure flow (entities keep their unique id).
 - **Current above 16 A:** the maximum is derived from register 2013 (`max_current()` in `device.py`): 22 080 W / 3 phases = 32 A. An earlier MENNEKES document, quoted in evcc #29359, gives 11 040 W for 11 kW and 22 080 W for 22 kW devices. To check on a 22 kW device: that 2013 reports this, that 2000 and 131 accept 17–32 A, and that 706 follows.
 
 ## Phase 2 behaviour (as built)
@@ -69,17 +69,20 @@ via coordinator refresh (no optimistic state); never write phase-switch register
 
 ## Discovery (DHCP, implemented, untested on hardware)
 - `manifest.json` matches the MAC prefixes `E0AEB2` and `7C70BC8` (from evcc's `omcci-mennekes` template). No documented mDNS service or DHCP hostname was found, so there is no `zeroconf:` or hostname matcher.
+- Home Assistant only compares the first six digits of a MAC matcher, and `7C70BC` is shared by several manufacturers, so `async_step_dhcp` checks the full prefix (`MAC_PREFIXES`) before it contacts the device.
 - The prefixes also match other MENNEKES models: `async_step_dhcp` offers a device only if register 141 identifies a supported wallbox (port 502, unit id 1).
-- The MAC becomes the entry's unique id (also learned for entries added by hand, matched by IP), so a new IP address updates the entry. A reconfigure to another host clears it.
+- The MAC becomes the entry's unique id, so a new IP address updates the entry (a host name is kept). Entries added by hand get it too: `async_step_dhcp` matches them by resolved IP.
+- The `dhcp` integration reports a device again only when its IP or host name changes or after a restart. The user and reconfigure steps therefore look the MAC up in what `dhcp` has already seen (`async_discovered_service_info`; `after_dependencies`, so it stays optional). A reconfigure to a host with unknown MAC clears it.
+- For the same reason a wallbox whose Modbus server is enabled later is offered only after a restart or an IP change.
 - To check on hardware: the wallbox's MAC prefix and that discovery fires.
 - Fallback that needs no vendor info: a "Search network" config-flow step that scans the adapters' subnets (HA `network` helper) for TCP 502 and confirms with register 141, then reads model/name for the picker.
 
 ## Testing (implemented)
-- Dev env: Python 3.14 (HA 2026.10 requires it), `pytest-homeassistant-custom-component`, `pytest-asyncio`; modbus deps from HA's `modbus` manifest. `uv venv --python 3.14 .venv && uv pip install -p .venv/bin/python pytest-homeassistant-custom-component ruff pytest-asyncio "pymodbus==3.13.1" "modbus-connection[tmodbus]==4.12.4" "tmodbus==0.6.2"`. Then repeat the install with `-c <homeassistant>/package_constraints.txt` (see `ci.yml`): without it a too new `habluetooth` breaks every test.
+- Dev env: Python 3.14 (HA 2026.10 requires it), `pytest-homeassistant-custom-component`, `pytest-asyncio`; modbus and dhcp deps from HA's `modbus` and `dhcp` manifests. `uv venv --python 3.14 .venv && uv pip install -p .venv/bin/python pytest-homeassistant-custom-component ruff pytest-asyncio "pymodbus==3.13.1" "modbus-connection[tmodbus]==4.12.4" "tmodbus==0.6.2" aiodhcpwatcher aiodiscover cached-ipaddress`. Then repeat the install with `-c <homeassistant>/package_constraints.txt` (see `ci.yml`): without it a too new `habluetooth` breaks every test.
 - `tests/test_device.py`: pure device layer (decoders, protocol gating, rejected blocks, write validation) with a tiny fake unit.
 - `tests/conftest.py`: `seed_wallbox()` fills `modbus_connection`'s `mock_modbus_unit` (auto-registered pytest plugin) with a charging AMTRON; `async_get_unit` / `async_get_temporary_unit` are patched to return it.
 - `tests/test_init.py`: setup/unload, retry when unreachable, entity values + device info, v1.0-style firmware (no 1.5 blocks), switch pause/resume, number set/limits, paused-number semantics, write errors, read-only mode (unavailable + Repairs issue).
-- `tests/test_config_flow.py`: success, cannot_connect → recovery, duplicate, reconfigure.
+- `tests/test_config_flow.py`: success, cannot_connect → recovery, duplicate, reconfigure, DHCP discovery and MAC handling.
 - Found by tests: `async_request_refresh()` is debounced, so a quick second write showed stale state; now `async_refresh()`.
 - Still to add: regression fixtures from real diagnostics (`load_raw()`), real-hardware checks (1.4).
 

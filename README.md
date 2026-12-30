@@ -3,6 +3,9 @@
 Unofficial, local Modbus TCP integration for MENNEKES AMTRON 4You 400/500 and 4Business 600/700 wallboxes,
 built on Home Assistant's shared `modbus` connection. No cloud, no extra Python packages.
 
+**No installer password needed:** the integration only uses Modbus TCP. The Modbus TCP server has to be enabled
+in the wallbox once (see *Requirements*).
+
 Register map: [MENNEKES *Modbus TCP Server – Data Points*, protocol v1.5](https://www.mennekes.de/fileadmin/MEN-Deutschland/emobility/01_documents/04_installer/AMTRON-4You500-4Business700-Modbus-TCP-Register-v1.5.pdf)
 (firmware 1.5.21). Architecture, decisions and roadmap: [PLAN.md](PLAN.md).
 
@@ -68,6 +71,8 @@ These are independent community projects; they are listed for orientation and no
 ## Requirements
 - Home Assistant **2026.9.0 or newer** (first release with the shared modbus helpers).
 - Modbus TCP server enabled in the wallbox web interface (*HEMS: read only* or *read and write*; control entities need the latter).
+  This one-time setting is made in the wallbox itself and may ask for a login there, depending on model and firmware.
+  The integration never asks for or stores it. If your installer has already enabled Modbus TCP, you need no login at all.
 - A fixed IP / DHCP reservation for the wallbox.
 - No other Modbus client on the wallbox: other projects report that it serves only one connection at a time, so evcc, an energy manager or a second integration would conflict.
 

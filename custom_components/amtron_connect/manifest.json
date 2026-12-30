@@ -1,6 +1,7 @@
 {
   "domain": "amtron_connect",
   "name": "AMTRON Connect",
+  "categories": ["energy.ev_charging"],
   "codeowners": ["@goggel"],
   "config_flow": true,
   "dependencies": ["modbus"],

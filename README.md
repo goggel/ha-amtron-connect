@@ -18,6 +18,11 @@ Register map: [MENNEKES *Modbus TCP Server – Data Points*, protocol v1.5](http
 - **Sensors:** OCPP and vehicle state, charging relay, 3-phase power/current/voltage, total and session energy, session duration, signaled/min/max current, HEMS limits, faults.
 - **Control** (needs HEMS *Read and Write*): pause/resume switch, charging current limit (6–16 A, up to 32 A on 7.4 and 22 kW models); power limit, safe current and communication timeout are disabled by default. Resuming restores the last limit, also after a restart; if none is known yet it starts with 6 A.
 - UI setup and reconfigure flow (e.g. after an IP change).
+- Automatic discovery over DHCP, using the MAC prefixes that [evcc](https://github.com/evcc-io/evcc) lists for these
+  wallboxes (**untested on hardware**). A wallbox is offered only if it answers over Modbus TCP (port 502, unit id 1)
+  as a supported device, so Modbus has to be enabled first. Once Home Assistant has seen the MAC address, it follows
+  the wallbox to a new IP address. Discovery needs Home Assistant to see the wallbox's DHCP traffic or ARP entry, so
+  it usually does not work across subnets or VLANs; add the wallbox by IP address there.
 
 ## Scope
 This integration deliberately sticks to the documented **Modbus TCP register map** and does the core things well:

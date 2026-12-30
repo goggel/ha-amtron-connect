@@ -18,6 +18,10 @@
           "port": "Port",
           "unit_id": "Unit ID"
         }
+      },
+      "discovery_confirm": {
+        "title": "Wallbox found",
+        "description": "Add the wallbox {name} at {host}?"
       }
     },
     "error": {
@@ -27,8 +31,12 @@
     },
     "abort": {
       "already_configured": "This wallbox is already configured.",
-      "reconfigure_successful": "Connection settings updated."
-    }
+      "reconfigure_successful": "Connection settings updated.",
+      "cannot_connect": "Failed to connect. Check host, port and that the Modbus TCP server is enabled.",
+      "unsupported_device": "The device answered, but it is not a supported wallbox (register 141 is not \"AM\", \"LK\" or \"VI\"). Check host and unit ID.",
+      "unknown": "Unexpected error"
+    },
+    "flow_title": "{name} ({host})"
   },
   "entity": {
     "sensor": {

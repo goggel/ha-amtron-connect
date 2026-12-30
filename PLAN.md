@@ -54,7 +54,7 @@ document that on HA/network loss the wallbox falls back to *Safe Current* after 
 via coordinator refresh (no optimistic state); never write phase-switch registers (documented read-only).
 
 ## Open points
-- No serial number/MAC in the register map → entries have no unique id (entities use the entry id); duplicates are detected by host + port + unit id in the user and reconfigure steps. IP changes are handled by the reconfigure flow (entities keep their unique id).
+- No serial number/MAC in the register map → entities use the entry id (the unique id is only the MAC from DHCP, see Discovery); duplicates are detected by host + port + unit id in the user and reconfigure steps. IP changes are handled by the reconfigure flow (entities keep their unique id).
 - **Current above 16 A:** the maximum is derived from register 2013 (`max_current()` in `device.py`): 22 080 W / 3 phases = 32 A. An earlier MENNEKES document, quoted in evcc #29359, gives 11 040 W for 11 kW and 22 080 W for 22 kW devices. To check on a 22 kW device: that 2013 reports this, that 2000 and 131 accept 17–32 A, and that 706 follows.
 
 ## Phase 2 behaviour (as built)
@@ -67,8 +67,11 @@ via coordinator refresh (no optimistic state); never write phase-switch register
 - Every write is followed by a coordinator refresh; displayed state is always read back from the device. Invalid values (1–5 A) raise a validation error instead of being silently turned into 0 A.
 - Hardware checks to add to step 1.4: does writing 2000 persist across a wallbox restart; interplay of 2000/2001/2002. (Reads satisfying `Communication Timeout` is documented in the PDF, see above.)
 
-## Discovery (researched, not implemented)
-- No documented mDNS service, or DHCP hostname for AMTRON 4You/4Business was found (evcc uses the MAC prefixes `E0AEB2` and `7C70BC8`, which also match other MENNEKES models), so `dhcp:`/`zeroconf:` matchers in `manifest.json` cannot be written blind. To enable them: read hostname + MAC from the router's lease table or the wallbox web UI, then add a `dhcp` matcher (hostname pattern / OUI) and an `async_step_dhcp` that reuses the probe.
+## Discovery (DHCP, implemented, untested on hardware)
+- `manifest.json` matches the MAC prefixes `E0AEB2` and `7C70BC8` (from evcc's `omcci-mennekes` template). No documented mDNS service or DHCP hostname was found, so there is no `zeroconf:` or hostname matcher.
+- The prefixes also match other MENNEKES models: `async_step_dhcp` offers a device only if register 141 identifies a supported wallbox (port 502, unit id 1).
+- The MAC becomes the entry's unique id (also learned for entries added by hand, matched by IP), so a new IP address updates the entry. A reconfigure to another host clears it.
+- To check on hardware: the wallbox's MAC prefix and that discovery fires.
 - Fallback that needs no vendor info: a "Search network" config-flow step that scans the adapters' subnets (HA `network` helper) for TCP 502 and confirms with register 141, then reads model/name for the picker.
 
 ## Testing (implemented)

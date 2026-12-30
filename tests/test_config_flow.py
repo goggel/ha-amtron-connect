@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from unittest.mock import patch
 
-from homeassistant.config_entries import SOURCE_USER
+from homeassistant.config_entries import SOURCE_DHCP, SOURCE_USER
 from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
 from modbus_connection import ModbusTimeoutError
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -99,4 +100,67 @@ async def test_reconfigure_same_connection_is_allowed(hass: HomeAssistant, wallb
     result = await entry.start_reconfigure_flow(hass)
     result = await hass.config_entries.flow.async_configure(result["flow_id"], ENTRY_DATA)
     assert result["reason"] == "reconfigure_successful"
+    await hass.async_block_till_done()
+
+
+MAC = "e0:ae:b2:11:22:33"
+
+
+async def _discover(hass: HomeAssistant, ip: str = "192.0.2.10"):
+    info = DhcpServiceInfo(ip=ip, hostname="", macaddress=MAC.replace(":", ""))
+    return await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_DHCP}, data=info
+    )
+
+
+async def test_dhcp_discovery_creates_entry(hass: HomeAssistant, wallbox):
+    result = await _discover(hass)
+    assert result["type"] is FlowResultType.FORM and result["step_id"] == "discovery_confirm"
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["title"] == "Garage"
+    assert result["data"] == ENTRY_DATA
+    assert result["result"].unique_id == MAC
+
+
+async def test_dhcp_ignores_other_device(hass: HomeAssistant, wallbox):
+    wallbox.holding[141] = _ascii("XY", 1)
+    result = await _discover(hass)
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "unsupported_device"
+
+
+async def test_dhcp_ignores_device_without_modbus(hass: HomeAssistant, wallbox):
+    wallbox.fail_requests(ModbusTimeoutError())
+    result = await _discover(hass)
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "cannot_connect"
+
+
+async def test_dhcp_learns_mac_then_follows_new_ip(hass: HomeAssistant, wallbox, entry):
+    result = await _discover(hass)
+    assert result["reason"] == "already_configured"
+    assert entry.unique_id == MAC
+
+    result = await _discover(hass, "192.0.2.99")
+    assert result["reason"] == "already_configured"
+    assert entry.data[CONF_HOST] == "192.0.2.99"
+    await hass.async_block_till_done()
+
+
+async def test_reconfigure_to_other_host_forgets_mac(hass: HomeAssistant, wallbox, entry):
+    await _discover(hass)
+    result = await entry.start_reconfigure_flow(hass)
+    await hass.config_entries.flow.async_configure(result["flow_id"], NEW)
+    assert entry.unique_id is None
+    await hass.async_block_till_done()
+
+
+async def test_discovered_then_added_by_hand(hass: HomeAssistant, wallbox):
+    discovered = await _discover(hass)
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    await hass.config_entries.flow.async_configure(result["flow_id"], ENTRY_DATA)
+    result = await hass.config_entries.flow.async_configure(discovered["flow_id"], {})
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
     await hass.async_block_till_done()
